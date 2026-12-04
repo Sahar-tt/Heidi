@@ -2,183 +2,405 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Heidi - Interactive Storybook</title>
-  <link rel="stylesheet" href="style.css" />
+
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
   <div class="storybook-container">
+
     <header>
       <h1>Heidi by Johanna Spyri</h1>
     </header>
 
     <main class="page-content">
+
       <div class="illustration-wrapper">
 
-        <!-- The meadow remains still -->
+        <!-- Static full-screen Alpine meadow -->
+
         <img
           src="swiss_alps_meadow.png"
           alt="Swiss Alpine meadow"
           class="meadow"
-        />
+          draggable="false"
+        >
 
-        <!-- Heidi follows the cursor -->
+        <!-- Heidi: follows the cursor -->
+
         <img
           src="heidi_character.png"
           alt="Heidi"
           class="heidi"
-        />
+          draggable="false"
+        >
 
-        <!-- The goat follows independently -->
+        <!-- Goat: playful independent movement -->
+
         <img
           src="goat_character.png"
-          alt="A goat"
+          alt="A little goat"
           class="goat"
-        />
+          draggable="false"
+        >
 
       </div>
 
       <p class="story-text">
-        High up in the Swiss Alps, a little girl named Heidi began her great adventure.
+        High up in the Swiss Alps, a little girl named Heidi
+        began her great adventure.
       </p>
 
       <p class="interaction-hint">
-        Move your mouse over the meadow to guide Heidi and her little friend!
+        Move your mouse over the meadow to guide Heidi
+        and discover the goat's playful movements!
       </p>
+
     </main>
+
   </div>
 
+
   <script>
+
+    /* =================================
+       1. SELECT ELEMENTS
+       ================================= */
+
     const scene = document.querySelector(".illustration-wrapper");
+
     const heidi = document.querySelector(".heidi");
+
     const goat = document.querySelector(".goat");
 
-    let targetX = 0;
-    let targetY = 0;
 
-    let heidiX = 0;
-    let heidiY = 0;
+    /* =================================
+       2. CHARACTER STATES
+       ================================= */
 
-    let goatX = 0;
-    let goatY = 0;
+    const pointer = {
+      x: 0,
+      y: 0,
+      active: false
+    };
+
+    const heidiState = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      targetY: 0,
+      speed: 0.12
+    };
+
+    const goatState = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      targetY: 0,
+      speed: 0.045,
+      nextMove: 0
+    };
+
+
+    /* =================================
+       3. KEEP CHARACTERS INSIDE THE MEADOW
+       ================================= */
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(value, max));
+    }
+
+    function getSafePosition(element, x, y) {
+
+      const maxX = Math.max(
+        0,
+        scene.clientWidth - element.offsetWidth
+      );
+
+      const maxY = Math.max(
+        0,
+        scene.clientHeight - element.offsetHeight
+      );
+
+      return {
+        x: clamp(x, 0, maxX),
+        y: clamp(y, 0, maxY)
+      };
+
+    }
+
+
+    /* =================================
+       4. INITIAL CHARACTER POSITIONS
+       ================================= */
 
     function setInitialPositions() {
+
       const width = scene.clientWidth;
       const height = scene.clientHeight;
 
-      heidiX = width * 0.12;
-      heidiY = height * 0.50;
+      heidiState.x = width * 0.15;
+      heidiState.y = height * 0.55;
 
-      goatX = width * 0.58;
-      goatY = height * 0.55;
+      goatState.x = width * 0.65;
+      goatState.y = height * 0.60;
 
-      targetX = heidiX;
-      targetY = heidiY;
+      heidiState.targetX = heidiState.x;
+      heidiState.targetY = heidiState.y;
 
-      heidi.style.left = heidiX + "px";
-      heidi.style.top = heidiY + "px";
+      goatState.targetX = goatState.x;
+      goatState.targetY = goatState.y;
 
-      goat.style.left = goatX + "px";
-      goat.style.top = goatY + "px";
+      updateCharacterStyles();
+
     }
+
+
+    /* =================================
+       5. HEIDI FOLLOWS THE CURSOR
+       ================================= */
 
     function moveCharacters(event) {
+
       const bounds = scene.getBoundingClientRect();
 
-      targetX =
-        event.clientX -
-        bounds.left -
-        heidi.offsetWidth / 2;
+      pointer.x = event.clientX - bounds.left;
+      pointer.y = event.clientY - bounds.top;
 
-      targetY =
-        event.clientY -
-        bounds.top -
-        heidi.offsetHeight / 2;
+      pointer.active = true;
+
+      const safePosition = getSafePosition(
+        heidi,
+        pointer.x - heidi.offsetWidth / 2,
+        pointer.y - heidi.offsetHeight / 2
+      );
+
+      heidiState.targetX = safePosition.x;
+      heidiState.targetY = safePosition.y;
+
     }
 
-    function updatePositions() {
-      const maxHeidiX = Math.max(
-        0,
-        scene.clientWidth - heidi.offsetWidth
+
+    /* =================================
+       6. THE GOAT CHOOSES ITS OWN DESTINATION
+       ================================= */
+
+    function chooseGoatDestination() {
+
+      const width = scene.clientWidth;
+      const height = scene.clientHeight;
+
+      let centerX;
+      let centerY;
+
+      // Sometimes the goat follows the cursor.
+
+      if (pointer.active && Math.random() < 0.55) {
+
+        centerX = pointer.x;
+        centerY = pointer.y;
+
+      }
+
+      // Sometimes the goat wanders around Heidi.
+
+      else {
+
+        centerX = heidiState.x;
+        centerY = heidiState.y;
+
+      }
+
+      // Give the goat its own playful direction.
+
+      const randomX = (Math.random() - 0.5) * 300;
+      const randomY = (Math.random() - 0.5) * 180;
+
+      const safePosition = getSafePosition(
+        goat,
+        centerX + randomX,
+        centerY + randomY
       );
 
-      const maxHeidiY = Math.max(
-        0,
-        scene.clientHeight - heidi.offsetHeight
-      );
+      goatState.targetX = safePosition.x;
+      goatState.targetY = safePosition.y;
 
-      const maxGoatX = Math.max(
-        0,
-        scene.clientWidth - goat.offsetWidth
-      );
+      // The goat sometimes pauses before moving again.
 
-      const maxGoatY = Math.max(
-        0,
-        scene.clientHeight - goat.offsetHeight
-      );
+      const pause = 700 + Math.random() * 900;
 
-      const safeHeidiX = Math.max(
-        0,
-        Math.min(targetX, maxHeidiX)
-      );
+      goatState.nextMove = performance.now() + pause;
 
-      const safeHeidiY = Math.max(
-        0,
-        Math.min(targetY, maxHeidiY)
-      );
-
-      const safeGoatX = Math.max(
-        0,
-        Math.min(targetX + 40, maxGoatX)
-      );
-
-      const safeGoatY = Math.max(
-        0,
-        Math.min(targetY + 10, maxGoatY)
-      );
-
-      // Heidi follows the cursor smoothly
-      heidiX += (safeHeidiX - heidiX) * 0.18;
-      heidiY += (safeHeidiY - heidiY) * 0.18;
-
-      // The goat follows more slowly
-      goatX += (safeGoatX - goatX) * 0.08;
-      goatY += (safeGoatY - goatY) * 0.08;
-
-      heidi.style.left = heidiX + "px";
-      heidi.style.top = heidiY + "px";
-
-      goat.style.left = goatX + "px";
-      goat.style.top = goatY + "px";
-
-      requestAnimationFrame(updatePositions);
     }
+
+
+    /* =================================
+       7. UPDATE CHARACTER POSITIONS
+       ================================= */
+
+    function updateCharacterStyles() {
+
+      heidi.style.left = heidiState.x + "px";
+      heidi.style.top = heidiState.y + "px";
+
+      goat.style.left = goatState.x + "px";
+      goat.style.top = goatState.y + "px";
+
+    }
+
+
+    /* =================================
+       8. ANIMATION LOOP
+       ================================= */
+
+    function animate() {
+
+      const now = performance.now();
+
+      // Heidi follows the cursor smoothly.
+
+      const safeHeidi = getSafePosition(
+        heidi,
+        heidiState.targetX,
+        heidiState.targetY
+      );
+
+      heidiState.x +=
+        (safeHeidi.x - heidiState.x) *
+        heidiState.speed;
+
+      heidiState.y +=
+        (safeHeidi.y - heidiState.y) *
+        heidiState.speed;
+
+
+      // The goat makes independent movement decisions.
+
+      if (now >= goatState.nextMove) {
+
+        chooseGoatDestination();
+
+      }
+
+      const safeGoat = getSafePosition(
+        goat,
+        goatState.targetX,
+        goatState.targetY
+      );
+
+      // The goat moves more slowly than Heidi.
+
+      goatState.x +=
+        (safeGoat.x - goatState.x) *
+        goatState.speed;
+
+      goatState.y +=
+        (safeGoat.y - goatState.y) *
+        goatState.speed;
+
+
+      // Keep both characters within the scene.
+
+      const finalHeidi = getSafePosition(
+        heidi,
+        heidiState.x,
+        heidiState.y
+      );
+
+      const finalGoat = getSafePosition(
+        goat,
+        goatState.x,
+        goatState.y
+      );
+
+      heidiState.x = finalHeidi.x;
+      heidiState.y = finalHeidi.y;
+
+      goatState.x = finalGoat.x;
+      goatState.y = finalGoat.y;
+
+      updateCharacterStyles();
+
+      requestAnimationFrame(animate);
+
+    }
+
+
+    /* =================================
+       9. START THE STORYBOOK
+       ================================= */
 
     function startStorybook() {
+
       if (!scene || !heidi || !goat) {
-        console.error(
-          "Heidi storybook: scene or character elements are missing."
-        );
+
+        console.error("Storybook elements are missing.");
+
         return;
+
       }
 
       setInitialPositions();
-      scene.addEventListener("pointermove", moveCharacters);
-      updatePositions();
+
+      scene.addEventListener(
+        "pointermove",
+        moveCharacters
+      );
+
+      scene.addEventListener("pointerleave", () => {
+        pointer.active = false;
+      });
+
+      animate();
+
     }
 
-    if (document.readyState === "complete") {
-      startStorybook();
-    } else {
-      window.addEventListener("load", startStorybook, { once: true });
-    }
+
+    /* =================================
+       10. RESPONSIVE WINDOW
+       ================================= */
 
     window.addEventListener("resize", () => {
-      if (scene && heidi && goat) {
-        setInitialPositions();
-      }
+
+      if (!scene || !heidi || !goat) return;
+
+      const heidiPosition = getSafePosition(
+        heidi,
+        heidiState.x,
+        heidiState.y
+      );
+
+      const goatPosition = getSafePosition(
+        goat,
+        goatState.x,
+        goatState.y
+      );
+
+      heidiState.x = heidiPosition.x;
+      heidiState.y = heidiPosition.y;
+
+      goatState.x = goatPosition.x;
+      goatState.y = goatPosition.y;
+
+      updateCharacterStyles();
+
     });
+
+
+    // Wait until images and page are loaded.
+
+    window.addEventListener(
+      "load",
+      startStorybook,
+      { once: true }
+    );
+
   </script>
+
 </body>
 </html>
