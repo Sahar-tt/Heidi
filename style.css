@@ -1,70 +1,98 @@
 
-/* ==========================
-   1. PAGE LAYOUT
-   ========================== */
+/* =================================
+   1. GLOBAL PAGE SETTINGS
+   ================================= */
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
-  font-family: Georgia, serif;
-  background-color: #f7f4ed;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  padding: 20px;
+  padding: 0;
+  overflow: hidden;
+  font-family: Georgia, serif;
 }
 
+body {
+  background: #dce8e8;
+}
+
+/* =================================
+   2. FULL-SCREEN STORYBOOK
+   ================================= */
+
 .storybook-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #dce8e8;
   text-align: center;
+}
+
+/* =================================
+   3. TITLE
+   ================================= */
+
+header {
+  position: absolute;
+  top: 20px;
+  left: 0;
   width: 100%;
-  max-width: 600px;
-  background: #ffffff;
-  padding: 30px;
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  pointer-events: none;
 }
 
 h1 {
-  color: #514538;
-  margin-top: 0;
+  color: #ffffff;
+  font-size: clamp(1.3rem, 3vw, 2.2rem);
+  font-weight: normal;
+  text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.65);
+  margin: 0;
   line-height: 1.3;
 }
 
+/* =================================
+   4. FULL-SCREEN MEADOW
+   ================================= */
 
-/* ==========================
-   2. ILLUSTRATION SCENE
-   ========================== */
+.page-content {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
 .illustration-wrapper {
   position: relative;
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
+  height: 100%;
   overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   cursor: crosshair;
   line-height: 0;
+  touch-action: none;
 }
 
-/* Static Alpine meadow */
-
 .meadow {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   user-select: none;
   pointer-events: none;
 }
 
-
-/* ==========================
-   3. HEIDI AND THE GOAT
-   ========================== */
+/* =================================
+   5. HEIDI AND THE GOAT
+   ================================= */
 
 .heidi,
 .goat {
@@ -74,70 +102,57 @@ h1 {
   object-fit: contain;
   user-select: none;
   pointer-events: none;
-  max-width: 100%;
+  max-width: none;
+  will-change: left, top;
 }
 
 .heidi {
-  left: 10%;
-  top: 50%;
-  width: 25%;
-  z-index: 2;
-}
-
-.goat {
-  left: 60%;
-  top: 55%;
-  width: 22%;
+  width: clamp(100px, 13vw, 190px);
   z-index: 3;
 }
 
-
-/* ==========================
-   4. STORY TEXT
-   ========================== */
-
-.story-text {
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: #444444;
-  margin-top: 24px;
+.goat {
+  width: clamp(90px, 11vw, 160px);
+  z-index: 4;
 }
 
+/* =================================
+   6. STORY TEXT
+   ================================= */
+
+.story-text,
 .interaction-hint {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: #777777;
-  margin-top: 12px;
-  color: #777777;
+  display: none;
 }
 
+/* =================================
+   7. TABLET AND MOBILE
+   ================================= */
 
-/* ==========================
-   5. MOBILE LAYOUT
-   ========================== */
-
-@media (max-width: 600px) {
-  body {
-    padding: 12px;
-  }
-
-  .storybook-container {
-    padding: 20px;
-  }
-
-  .illustration-wrapper {
-    max-width: 100%;
-  }
-
-  .heidi {
-    width: 28%;
-  }
-
-  .goat {
-    width: 24%;
+@media (max-width: 768px) {
+  header {
+    top: 15px;
   }
 
   h1 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
+  }
+
+  .heidi {
+    width: 25vw;
+  }
+
+  .goat {
+    width: 22vw;
+  }
+}
+
+@media (max-width: 480px) {
+  .heidi {
+    width: 28vw;
+  }
+
+  .goat {
+    width: 24vw;
   }
 }
