@@ -6,6 +6,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Heidi - Interactive Storybook</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 15px;
+    }
+
+    .audio-controls button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .audio-controls button:hover {
+      opacity: 0.8;
+    }
+
+    .audio-controls label {
+      font-size: 14px;
+    }
+
+    #volume {
+      width: 100px;
+      cursor: pointer;
+    }
+  </style>
 </head>
 
 <body>
@@ -14,6 +46,39 @@
 
     <header>
       <h1>Heidi by Johanna Spyri</h1>
+
+      <div class="audio-controls">
+
+        <audio
+          id="heidi-audio"
+          src="Heidi.mp3"
+          preload="metadata">
+        </audio>
+
+        <button id="play-button" type="button">
+          ▶ Listen to the Story
+        </button>
+
+        <button id="pause-button" type="button">
+          ⏸ Pause
+        </button>
+
+        <button id="stop-button" type="button">
+          ⏹ Stop
+        </button>
+
+        <label for="volume">Volume</label>
+
+        <input
+          type="range"
+          id="volume"
+          min="0"
+          max="1"
+          step="0.05"
+          value="1"
+        >
+
+      </div>
     </header>
 
     <main class="page-content">
@@ -49,7 +114,55 @@
   <script>
 
     /* ==============================
-       1. ELEMENTS
+       1. AUDIO CONTROLS
+       ============================== */
+
+    const audio = document.getElementById("heidi-audio");
+
+    const playButton = document.getElementById("play-button");
+    const pauseButton = document.getElementById("pause-button");
+    const stopButton = document.getElementById("stop-button");
+    const volumeControl = document.getElementById("volume");
+
+    playButton.addEventListener("click", function() {
+
+      if (audio.ended) {
+        audio.currentTime = 0;
+      }
+
+      audio.play().catch(function(error) {
+        console.error("Audio playback failed:", error);
+      });
+
+    });
+
+    pauseButton.addEventListener("click", function() {
+
+      if (!audio.paused) {
+        audio.pause();
+      } else {
+        audio.play().catch(function(error) {
+          console.error("Audio playback failed:", error);
+        });
+      }
+
+    });
+
+    stopButton.addEventListener("click", function() {
+
+      audio.pause();
+      audio.currentTime = 0;
+
+    });
+
+    volumeControl.addEventListener("input", function() {
+
+      audio.volume = Number(volumeControl.value);
+
+    });
+
+    /* ==============================
+       2. ELEMENTS
        ============================== */
 
     const scene = document.querySelector(".illustration-wrapper");
@@ -69,7 +182,7 @@
     const jumpInterval = 1200;
 
     /* ==============================
-       2. CHARACTER POSITIONS
+       3. CHARACTER POSITIONS
        ============================== */
 
     const goatState = {
@@ -89,7 +202,7 @@
     };
 
     /* ==============================
-       3. SAFE BOUNDARIES
+       4. SAFE BOUNDARIES
        ============================== */
 
     function clamp(value, min, max) {
@@ -115,7 +228,7 @@
     }
 
     /* ==============================
-       4. INITIAL POSITIONS
+       5. INITIAL POSITIONS
        ============================== */
 
     function initializeCharacters() {
@@ -143,7 +256,7 @@
     }
 
     /* ==============================
-       5. CURSOR DIRECTION
+       6. CURSOR DIRECTION
        ============================== */
 
     scene.addEventListener("pointermove", function(event) {
@@ -162,7 +275,7 @@
     });
 
     /* ==============================
-       6. GOAT MAKES A SHORT JUMP
+       7. GOAT MAKES A SHORT JUMP
        ============================== */
 
     function startGoatJump() {
@@ -174,11 +287,7 @@
 
       const distance = Math.hypot(dx, dy);
 
-      // Only jump when the cursor is meaningfully away.
-
       if (distance < 55) return;
-
-      // Keep each jump short.
 
       const step = Math.min(distance, 115);
 
@@ -200,8 +309,6 @@
       jumpProgress = 0;
       jumping = true;
 
-      // Heidi follows the goat's landing position.
-
       const followPosition = safePosition(
         heidi,
         destination.x - heidi.offsetWidth * 0.85,
@@ -214,12 +321,10 @@
     }
 
     /* ==============================
-       7. ANIMATION
+       8. ANIMATION
        ============================== */
 
     function animate(timestamp) {
-
-      // The goat makes a new jump after a short pause.
 
       if (
         !jumping &&
@@ -231,15 +336,11 @@
 
       }
 
-      // Animate the goat's jump.
-
       if (jumping) {
 
         jumpProgress += 16.67 / jumpDuration;
 
         const progress = Math.min(jumpProgress, 1);
-
-        // Smooth movement from takeoff to landing.
 
         const movement = progress * progress * (3 - 2 * progress);
 
@@ -250,8 +351,6 @@
         goatState.y =
           goatState.startY +
           (goatState.targetY - goatState.startY) * movement;
-
-        // A gentle arc gives the goat a short jump.
 
         const hop = Math.sin(progress * Math.PI) * jumpHeight;
 
@@ -271,8 +370,6 @@
 
       }
 
-      // Heidi follows gently, not immediately.
-
       heidiState.x +=
         (heidiState.targetX - heidiState.x) * 0.045;
 
@@ -286,7 +383,7 @@
     }
 
     /* ==============================
-       8. UPDATE DISPLAY
+       9. UPDATE DISPLAY
        ============================== */
 
     function updateCharacters() {
@@ -312,7 +409,7 @@
     }
 
     /* ==============================
-       9. START
+       10. START
        ============================== */
 
     window.addEventListener("load", function() {
@@ -324,7 +421,7 @@
     }, { once: true });
 
     /* ==============================
-       10. RESIZE
+       11. RESIZE
        ============================== */
 
     window.addEventListener("resize", function() {
