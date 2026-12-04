@@ -4,9 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>Heidi - Interactive Storybook</title>
-
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -22,8 +20,6 @@
 
       <div class="illustration-wrapper">
 
-        <!-- Static full-screen Alpine meadow -->
-
         <img
           src="swiss_alps_meadow.png"
           alt="Swiss Alpine meadow"
@@ -31,16 +27,12 @@
           draggable="false"
         >
 
-        <!-- Heidi: follows the cursor -->
-
         <img
           src="heidi_character.png"
           alt="Heidi"
           class="heidi"
           draggable="false"
         >
-
-        <!-- Goat: playful independent movement -->
 
         <img
           src="goat_character.png"
@@ -51,354 +43,313 @@
 
       </div>
 
-      <p class="story-text">
-        High up in the Swiss Alps, a little girl named Heidi
-        began her great adventure.
-      </p>
-
-      <p class="interaction-hint">
-        Move your mouse over the meadow to guide Heidi
-        and discover the goat's playful movements!
-      </p>
-
     </main>
-
   </div>
-
 
   <script>
 
-    /* =================================
-       1. SELECT ELEMENTS
-       ================================= */
+    /* ==============================
+       1. ELEMENTS
+       ============================== */
 
     const scene = document.querySelector(".illustration-wrapper");
-
     const heidi = document.querySelector(".heidi");
-
     const goat = document.querySelector(".goat");
 
+    let cursorX = 0;
+    let cursorY = 0;
+    let cursorActive = false;
 
-    /* =================================
-       2. CHARACTER STATES
-       ================================= */
+    let lastJumpTime = 0;
+    let jumping = false;
+    let jumpProgress = 0;
 
-    const pointer = {
+    const jumpDuration = 550;
+    const jumpHeight = 38;
+    const jumpInterval = 1200;
+
+    /* ==============================
+       2. CHARACTER POSITIONS
+       ============================== */
+
+    const goatState = {
       x: 0,
       y: 0,
-      active: false
+      startX: 0,
+      startY: 0,
+      targetX: 0,
+      targetY: 0
     };
 
     const heidiState = {
       x: 0,
       y: 0,
       targetX: 0,
-      targetY: 0,
-      speed: 0.12
+      targetY: 0
     };
 
-    const goatState = {
-      x: 0,
-      y: 0,
-      targetX: 0,
-      targetY: 0,
-      speed: 0.045,
-      nextMove: 0
-    };
-
-
-    /* =================================
-       3. KEEP CHARACTERS INSIDE THE MEADOW
-       ================================= */
+    /* ==============================
+       3. SAFE BOUNDARIES
+       ============================== */
 
     function clamp(value, min, max) {
       return Math.max(min, Math.min(value, max));
     }
 
-    function getSafePosition(element, x, y) {
-
-      const maxX = Math.max(
-        0,
-        scene.clientWidth - element.offsetWidth
-      );
-
-      const maxY = Math.max(
-        0,
-        scene.clientHeight - element.offsetHeight
-      );
+    function safePosition(element, x, y) {
 
       return {
-        x: clamp(x, 0, maxX),
-        y: clamp(y, 0, maxY)
+        x: clamp(
+          x,
+          0,
+          Math.max(0, scene.clientWidth - element.offsetWidth)
+        ),
+
+        y: clamp(
+          y,
+          0,
+          Math.max(0, scene.clientHeight - element.offsetHeight)
+        )
       };
 
     }
 
+    /* ==============================
+       4. INITIAL POSITIONS
+       ============================== */
 
-    /* =================================
-       4. INITIAL CHARACTER POSITIONS
-       ================================= */
-
-    function setInitialPositions() {
+    function initializeCharacters() {
 
       const width = scene.clientWidth;
       const height = scene.clientHeight;
 
-      heidiState.x = width * 0.15;
-      heidiState.y = height * 0.55;
+      goatState.x = width * 0.58;
+      goatState.y = height * 0.58;
 
-      goatState.x = width * 0.65;
-      goatState.y = height * 0.60;
-
-      heidiState.targetX = heidiState.x;
-      heidiState.targetY = heidiState.y;
+      goatState.startX = goatState.x;
+      goatState.startY = goatState.y;
 
       goatState.targetX = goatState.x;
       goatState.targetY = goatState.y;
 
-      updateCharacterStyles();
+      heidiState.x = width * 0.18;
+      heidiState.y = height * 0.58;
+
+      heidiState.targetX = heidiState.x;
+      heidiState.targetY = heidiState.y;
+
+      updateCharacters();
 
     }
 
+    /* ==============================
+       5. CURSOR DIRECTION
+       ============================== */
 
-    /* =================================
-       5. HEIDI FOLLOWS THE CURSOR
-       ================================= */
-
-    function moveCharacters(event) {
+    scene.addEventListener("pointermove", function(event) {
 
       const bounds = scene.getBoundingClientRect();
 
-      pointer.x = event.clientX - bounds.left;
-      pointer.y = event.clientY - bounds.top;
+      cursorX = event.clientX - bounds.left;
+      cursorY = event.clientY - bounds.top;
 
-      pointer.active = true;
+      cursorActive = true;
 
-      const safePosition = getSafePosition(
-        heidi,
-        pointer.x - heidi.offsetWidth / 2,
-        pointer.y - heidi.offsetHeight / 2
-      );
+    });
 
-      heidiState.targetX = safePosition.x;
-      heidiState.targetY = safePosition.y;
+    scene.addEventListener("pointerleave", function() {
+      cursorActive = false;
+    });
 
-    }
+    /* ==============================
+       6. GOAT MAKES A SHORT JUMP
+       ============================== */
 
+    function startGoatJump() {
 
-    /* =================================
-       6. THE GOAT CHOOSES ITS OWN DESTINATION
-       ================================= */
+      if (!cursorActive || jumping) return;
 
-    function chooseGoatDestination() {
+      const dx = cursorX - (goatState.x + goat.offsetWidth / 2);
+      const dy = cursorY - (goatState.y + goat.offsetHeight / 2);
 
-      const width = scene.clientWidth;
-      const height = scene.clientHeight;
+      const distance = Math.hypot(dx, dy);
 
-      let centerX;
-      let centerY;
+      // Only jump when the cursor is meaningfully away.
 
-      // Sometimes the goat follows the cursor.
+      if (distance < 55) return;
 
-      if (pointer.active && Math.random() < 0.55) {
+      // Keep each jump short.
 
-        centerX = pointer.x;
-        centerY = pointer.y;
+      const step = Math.min(distance, 115);
 
-      }
+      const directionX = dx / distance;
+      const directionY = dy / distance;
 
-      // Sometimes the goat wanders around Heidi.
-
-      else {
-
-        centerX = heidiState.x;
-        centerY = heidiState.y;
-
-      }
-
-      // Give the goat its own playful direction.
-
-      const randomX = (Math.random() - 0.5) * 300;
-      const randomY = (Math.random() - 0.5) * 180;
-
-      const safePosition = getSafePosition(
+      const destination = safePosition(
         goat,
-        centerX + randomX,
-        centerY + randomY
+        goatState.x + directionX * step,
+        goatState.y + directionY * step
       );
 
-      goatState.targetX = safePosition.x;
-      goatState.targetY = safePosition.y;
+      goatState.startX = goatState.x;
+      goatState.startY = goatState.y;
 
-      // The goat sometimes pauses before moving again.
+      goatState.targetX = destination.x;
+      goatState.targetY = destination.y;
 
-      const pause = 700 + Math.random() * 900;
+      jumpProgress = 0;
+      jumping = true;
 
-      goatState.nextMove = performance.now() + pause;
+      // Heidi follows the goat's landing position.
 
-    }
-
-
-    /* =================================
-       7. UPDATE CHARACTER POSITIONS
-       ================================= */
-
-    function updateCharacterStyles() {
-
-      heidi.style.left = heidiState.x + "px";
-      heidi.style.top = heidiState.y + "px";
-
-      goat.style.left = goatState.x + "px";
-      goat.style.top = goatState.y + "px";
-
-    }
-
-
-    /* =================================
-       8. ANIMATION LOOP
-       ================================= */
-
-    function animate() {
-
-      const now = performance.now();
-
-      // Heidi follows the cursor smoothly.
-
-      const safeHeidi = getSafePosition(
+      const followPosition = safePosition(
         heidi,
-        heidiState.targetX,
-        heidiState.targetY
+        destination.x - heidi.offsetWidth * 0.85,
+        destination.y + goat.offsetHeight * 0.15
       );
+
+      heidiState.targetX = followPosition.x;
+      heidiState.targetY = followPosition.y;
+
+    }
+
+    /* ==============================
+       7. ANIMATION
+       ============================== */
+
+    function animate(timestamp) {
+
+      // The goat makes a new jump after a short pause.
+
+      if (
+        !jumping &&
+        cursorActive &&
+        timestamp - lastJumpTime > jumpInterval
+      ) {
+
+        startGoatJump();
+
+      }
+
+      // Animate the goat's jump.
+
+      if (jumping) {
+
+        jumpProgress += 16.67 / jumpDuration;
+
+        const progress = Math.min(jumpProgress, 1);
+
+        // Smooth movement from takeoff to landing.
+
+        const movement = progress * progress * (3 - 2 * progress);
+
+        goatState.x =
+          goatState.startX +
+          (goatState.targetX - goatState.startX) * movement;
+
+        goatState.y =
+          goatState.startY +
+          (goatState.targetY - goatState.startY) * movement;
+
+        // A gentle arc gives the goat a short jump.
+
+        const hop = Math.sin(progress * Math.PI) * jumpHeight;
+
+        goat.style.transform = `translateY(${-hop}px)`;
+
+        if (progress >= 1) {
+
+          jumping = false;
+          lastJumpTime = timestamp;
+
+          goatState.x = goatState.targetX;
+          goatState.y = goatState.targetY;
+
+          goat.style.transform = "translateY(0px)";
+
+        }
+
+      }
+
+      // Heidi follows gently, not immediately.
 
       heidiState.x +=
-        (safeHeidi.x - heidiState.x) *
-        heidiState.speed;
+        (heidiState.targetX - heidiState.x) * 0.045;
 
       heidiState.y +=
-        (safeHeidi.y - heidiState.y) *
-        heidiState.speed;
+        (heidiState.targetY - heidiState.y) * 0.045;
 
-
-      // The goat makes independent movement decisions.
-
-      if (now >= goatState.nextMove) {
-
-        chooseGoatDestination();
-
-      }
-
-      const safeGoat = getSafePosition(
-        goat,
-        goatState.targetX,
-        goatState.targetY
-      );
-
-      // The goat moves more slowly than Heidi.
-
-      goatState.x +=
-        (safeGoat.x - goatState.x) *
-        goatState.speed;
-
-      goatState.y +=
-        (safeGoat.y - goatState.y) *
-        goatState.speed;
-
-
-      // Keep both characters within the scene.
-
-      const finalHeidi = getSafePosition(
-        heidi,
-        heidiState.x,
-        heidiState.y
-      );
-
-      const finalGoat = getSafePosition(
-        goat,
-        goatState.x,
-        goatState.y
-      );
-
-      heidiState.x = finalHeidi.x;
-      heidiState.y = finalHeidi.y;
-
-      goatState.x = finalGoat.x;
-      goatState.y = finalGoat.y;
-
-      updateCharacterStyles();
+      updateCharacters();
 
       requestAnimationFrame(animate);
 
     }
 
+    /* ==============================
+       8. UPDATE DISPLAY
+       ============================== */
 
-    /* =================================
-       9. START THE STORYBOOK
-       ================================= */
+    function updateCharacters() {
 
-    function startStorybook() {
-
-      if (!scene || !heidi || !goat) {
-
-        console.error("Storybook elements are missing.");
-
-        return;
-
-      }
-
-      setInitialPositions();
-
-      scene.addEventListener(
-        "pointermove",
-        moveCharacters
-      );
-
-      scene.addEventListener("pointerleave", () => {
-        pointer.active = false;
-      });
-
-      animate();
-
-    }
-
-
-    /* =================================
-       10. RESPONSIVE WINDOW
-       ================================= */
-
-    window.addEventListener("resize", () => {
-
-      if (!scene || !heidi || !goat) return;
-
-      const heidiPosition = getSafePosition(
-        heidi,
-        heidiState.x,
-        heidiState.y
-      );
-
-      const goatPosition = getSafePosition(
+      const goatPosition = safePosition(
         goat,
         goatState.x,
         goatState.y
       );
 
-      heidiState.x = heidiPosition.x;
-      heidiState.y = heidiPosition.y;
+      const heidiPosition = safePosition(
+        heidi,
+        heidiState.x,
+        heidiState.y
+      );
+
+      goat.style.left = goatPosition.x + "px";
+      goat.style.top = goatPosition.y + "px";
+
+      heidi.style.left = heidiPosition.x + "px";
+      heidi.style.top = heidiPosition.y + "px";
+
+    }
+
+    /* ==============================
+       9. START
+       ============================== */
+
+    window.addEventListener("load", function() {
+
+      initializeCharacters();
+
+      requestAnimationFrame(animate);
+
+    }, { once: true });
+
+    /* ==============================
+       10. RESIZE
+       ============================== */
+
+    window.addEventListener("resize", function() {
+
+      const goatPosition = safePosition(
+        goat,
+        goatState.x,
+        goatState.y
+      );
+
+      const heidiPosition = safePosition(
+        heidi,
+        heidiState.x,
+        heidiState.y
+      );
 
       goatState.x = goatPosition.x;
       goatState.y = goatPosition.y;
 
-      updateCharacterStyles();
+      heidiState.x = heidiPosition.x;
+      heidiState.y = heidiPosition.y;
+
+      updateCharacters();
 
     });
-
-
-    // Wait until images and page are loaded.
-
-    window.addEventListener(
-      "load",
-      startStorybook,
-      { once: true }
-    );
 
   </script>
 
