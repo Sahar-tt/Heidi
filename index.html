@@ -4,53 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Heidi - Interactive Storybook</title>
+  <title>Heidi – An Interactive Storybook</title>
   <link rel="stylesheet" href="style.css">
-
-  <style>
-    .audio-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-      pointer-events: auto;
-    }
-
-    .audio-controls button {
-      border: 1px solid rgba(255,255,255,.7);
-      border-radius: 20px;
-      padding: 8px 14px;
-      background: rgba(35,65,42,.78);
-      color: white;
-      cursor: pointer;
-      font-family: Georgia, serif;
-    }
-
-    .audio-controls button:hover {
-      background: rgba(35,65,42,.95);
-    }
-
-    .audio-controls label {
-      color: white;
-      font-size: 13px;
-      text-shadow: 1px 1px 3px #333;
-    }
-
-    #volume {
-      width: 85px;
-      cursor: pointer;
-    }
-
-    .storybook-container header {
-      pointer-events: none;
-    }
-
-    .storybook-container header .audio-controls {
-      pointer-events: auto;
-    }
-  </style>
 </head>
 
 <body>
@@ -58,580 +13,184 @@
   <div class="storybook-container">
 
     <header>
-      <h1>Heidi by Johanna Spyri</h1>
+      <h1>Heidi</h1>
 
       <div class="audio-controls">
+        <button id="play-btn">Listen to the Story</button>
+        <button id="pause-btn">Pause</button>
+        <button id="stop-btn">Stop</button>
 
-        <audio id="heidi-audio"
-          src="Heidi.mp3"
-          preload="metadata">
-        </audio>
-
-        <button id="play-button" type="button">
-          ▶ Listen to the Story
-        </button>
-
-        <button id="pause-button" type="button">
-          ⏸ Pause / Resume
-        </button>
-
-        <button id="stop-button" type="button">
-          ■ Stop
-        </button>
-
-        <label for="volume">Volume</label>
-
+        <label for="volume-control">Volume</label>
         <input
-          id="volume"
           type="range"
+          id="volume-control"
           min="0"
           max="1"
           step="0.05"
-          value="1">
+          value="1"
+        >
       </div>
     </header>
 
-    <main class="page-content">
+    <div class="illustration-wrapper">
+      <img
+        src="swiss_alps_meadow.png"
+        class="meadow"
+        alt="Swiss Alps meadow"
+      >
 
-      <div class="illustration-wrapper">
+      <img
+        src="heidi_character.png"
+        id="heidi"
+        class="character"
+        alt="Heidi"
+      >
 
-        <img
-          src="swiss_alps_meadow.png"
-          alt="Swiss Alpine meadow"
-          class="meadow"
-          draggable="false">
+      <img
+        src="goat_character.png"
+        id="goat"
+        class="character"
+        alt="A little goat"
+      >
+    </div>
 
-        <img
-          src="heidi_character.png"
-          alt="Heidi"
-          class="heidi"
-          draggable="false">
+    <audio id="heidi-audio" src="Heidi.mp3" preload="auto"></audio>
 
-        <img
-          src="goat_character.png"
-          alt="A little goat"
-          class="goat"
-          draggable="false">
-
-      </div>
-
-    </main>
   </div>
 
+  <style>
+    .audio-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .audio-controls button {
+      cursor: pointer;
+      padding: 9px 16px;
+      border: 1px solid white;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.65);
+      color: white;
+      font-size: 14px;
+    }
+
+    .audio-controls button:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .audio-controls label {
+      color: white;
+    }
+
+    #volume-control {
+      width: 90px;
+      cursor: pointer;
+    }
+
+    .illustration-wrapper {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .character {
+      position: absolute;
+      z-index: 3;
+      bottom: 15%;
+      left: 10%;
+      width: 13%;
+      max-width: 190px;
+      height: auto;
+      transition: left 0.15s linear, bottom 0.15s linear;
+    }
+
+    #goat {
+      width: 11%;
+      max-width: 160px;
+    }
+  </style>
+
   <script>
+    document.addEventListener("DOMContentLoaded", function () {
 
-    /* =================================
-       1. AUDIO CONTROLS
-       ================================= */
+      const audio = document.getElementById("heidi-audio");
+      const playButton = document.getElementById("play-btn");
+      const pauseButton = document.getElementById("pause-btn");
+      const stopButton = document.getElementById("stop-btn");
+      const volumeControl = document.getElementById("volume-control");
 
-    const audio = document.getElementById("heidi-audio");
-
-    document.getElementById("play-button")
-      .addEventListener("click", async () => {
-
-        try {
-          if (audio.ended) audio.currentTime = 0;
-          await audio.play();
-        } catch (error) {
+      // Play the recorded narration
+      playButton.addEventListener("click", function () {
+        audio.play().catch(function (error) {
           console.error("Audio playback error:", error);
-          alert("Could not play Heidi.mp3. Please check the audio file.");
-        }
-
+          alert("The recording could not be played. Please check Heidi.mp3.");
+        });
       });
 
-    document.getElementById("pause-button")
-      .addEventListener("click", async () => {
-
+      // Pause and resume
+      pauseButton.addEventListener("click", function () {
         if (audio.paused) {
-          try {
-            await audio.play();
-          } catch (error) {
+          audio.play().catch(function (error) {
             console.error("Audio playback error:", error);
-          }
+          });
+          pauseButton.textContent = "Pause";
         } else {
           audio.pause();
+          pauseButton.textContent = "Resume";
         }
-
       });
 
-    document.getElementById("stop-button")
-      .addEventListener("click", () => {
+      // Stop and return to the beginning
+      stopButton.addEventListener("click", function () {
         audio.pause();
         audio.currentTime = 0;
+        pauseButton.textContent = "Pause";
       });
 
-    document.getElementById("volume")
-      .addEventListener("input", event => {
-        audio.volume = Number(event.target.value);
+      // Control volume
+      volumeControl.addEventListener("input", function () {
+        audio.volume = Number(volumeControl.value);
       });
 
+      // Initial volume
+      audio.volume = 1;
 
-    /* =================================
-       2. ELEMENTS
-       ================================= */
+      // Independent character movement
+      const heidi = document.getElementById("heidi");
+      const goat = document.getElementById("goat");
 
-    const scene = document.querySelector(".illustration-wrapper");
-    const heidi = document.querySelector(".heidi");
-    const goat = document.querySelector(".goat");
+      let heidiPosition = 8;
+      let goatPosition = 65;
 
-    let sceneWidth = 0;
-    let sceneHeight = 0;
-
-    let cursorX = null;
-    let cursorY = null;
-
-    let lastTime = 0;
-    let frameDelta = 16;
-
-
-    /* =================================
-       3. MOVEMENT SETTINGS
-       ================================= */
-
-    const settings = {
-      walkSpeedHeidi: 32,
-      walkSpeedGoat: 43,
-
-      jumpHeight: 15,
-      jumpDuration: 520,
-
-      pauseMin: 1600,
-      pauseMax: 3000
-    };
-
-
-    /* =================================
-       4. CHARACTER STATES
-       ================================= */
-
-    function createCharacter(element, speed) {
-
-      return {
-        element,
-
-        x: 0,
-        y: 0,
-
-        startX: 0,
-        startY: 0,
-
-        targetX: 0,
-        targetY: 0,
-
-        speed,
-        direction: 1,
-
-        jumping: false,
-        jumpProgress: 0,
-        jumpHeight: 0,
-
-        pauseUntil: 0,
-        walking: false
-      };
-
-    }
-
-    const heidiState = createCharacter(heidi, settings.walkSpeedHeidi);
-    const goatState = createCharacter(goat, settings.walkSpeedGoat);
-
-
-    /* =================================
-       5. MOVEMENT BOUNDARIES
-       ================================= */
-
-    function boundaries(character) {
-
-      const groundY = sceneHeight * 0.68;
-
-      // Characters can move vertically within
-      // a 20% band of the meadow height.
-
-      const movementRange = sceneHeight * 0.20;
-
-      return {
-
-        minX: sceneWidth * 0.04,
-
-        maxX:
-          sceneWidth * 0.96 -
-          character.element.offsetWidth,
-
-        minY: groundY,
-
-        maxY: groundY + movementRange
-
-      };
-
-    }
-
-    function clamp(value, min, max) {
-      return Math.max(min, Math.min(value, max));
-    }
-
-
-    /* =================================
-       6. CHOOSE WALKING TARGET
-       ================================= */
-
-    function chooseTarget(character, now) {
-
-      if (character.walking || character.jumping) return;
-
-      const bounds = boundaries(character);
-
-      let targetX;
-
-      if (cursorX !== null && Math.random() < 0.3) {
-
-        targetX =
-          cursorX -
-          character.element.offsetWidth / 2 +
-          (Math.random() - 0.5) * 90;
-
-      } else {
-
-        const step = 45 + Math.random() * 100;
-
-        targetX =
-          character.x +
-          (Math.random() < 0.5 ? -step : step);
-
+      function moveHeidi() {
+        heidiPosition += Math.random() * 8 - 4;
+        heidiPosition = Math.max(4, Math.min(82, heidiPosition));
+        heidi.style.left = heidiPosition + "%";
       }
 
-      character.targetX = clamp(
-        targetX,
-        bounds.minX,
-        bounds.maxX
-      );
-
-      character.targetY = clamp(
-        character.y + (Math.random() - 0.5) * 14,
-        bounds.minY,
-        bounds.maxY
-      );
-
-      character.direction =
-        character.targetX >= character.x ? 1 : -1;
-
-      character.walking = true;
-
-    }
-
-
-    /* =================================
-       7. GOAT JUMP
-       ================================= */
-
-    function startJump() {
-
-      if (goatState.jumping) return;
-
-      const bounds = boundaries(goatState);
-
-      goatState.jumping = true;
-      goatState.jumpProgress = 0;
-
-      goatState.startX = goatState.x;
-      goatState.startY = goatState.y;
-
-      const distance = 20 + Math.random() * 25;
-
-      const direction =
-        Math.random() < 0.5 ? -1 : 1;
-
-      goatState.targetX = clamp(
-        goatState.x + direction * distance,
-        bounds.minX,
-        bounds.maxX
-      );
-
-      goatState.targetY = clamp(
-        goatState.y + (Math.random() - 0.5) * 8,
-        bounds.minY,
-        bounds.maxY
-      );
-
-      goatState.direction = direction;
-
-    }
-
-
-    /* =================================
-       8. CHARACTER MOVEMENT
-       ================================= */
-
-    function moveCharacter(character, delta, now) {
-
-      if (now < character.pauseUntil) return;
-
-      if (!character.walking && !character.jumping) {
-        chooseTarget(character, now);
+      function moveGoat() {
+        goatPosition += Math.random() * 10 - 5;
+        goatPosition = Math.max(4, Math.min(85, goatPosition));
+        goat.style.left = goatPosition + "%";
       }
 
-      if (character.jumping) {
+      function jumpGoat() {
+        goat.style.bottom = "30%";
 
-        character.jumpProgress +=
-          delta / settings.jumpDuration;
-
-        const progress = Math.min(
-          character.jumpProgress,
-          1
-        );
-
-        const smooth =
-          progress * progress * (3 - 2 * progress);
-
-        character.x =
-          character.startX +
-          (character.targetX - character.startX) * smooth;
-
-        character.y =
-          character.startY +
-          (character.targetY - character.startY) * smooth;
-
-        character.jumpHeight =
-          Math.sin(progress * Math.PI) *
-          settings.jumpHeight;
-
-        if (progress >= 1) {
-
-          character.jumping = false;
-          character.jumpHeight = 0;
-          character.walking = false;
-
-          character.pauseUntil =
-            now +
-            settings.pauseMin +
-            Math.random() * settings.pauseMax;
-
-        }
-
-        return;
+        setTimeout(function () {
+          goat.style.bottom = "15%";
+        }, 450);
       }
 
-      if (character.walking) {
-
-        const dx = character.targetX - character.x;
-        const dy = character.targetY - character.y;
-
-        const distance = Math.hypot(dx, dy);
-
-        const step = character.speed * delta / 1000;
-
-        if (distance <= step + 1) {
-
-          character.x = character.targetX;
-          character.y = character.targetY;
-
-          character.walking = false;
-
-          character.pauseUntil =
-            now + 500 + Math.random() * 1300;
-
-        } else {
-
-          character.x += dx / distance * step;
-          character.y += dy / distance * step;
-
-        }
-
-      }
-
-    }
-
-
-    /* =================================
-       9. INDEPENDENT GOAT BEHAVIOR
-       ================================= */
-
-    function updateGoat(now) {
-
-      if (
-        !goatState.jumping &&
-        !goatState.walking &&
-        now >= goatState.pauseUntil &&
-        Math.random() < 0.018
-      ) {
-
-        startJump();
-
-      }
-
-      moveCharacter(goatState, frameDelta, now);
-
-    }
-
-
-    /* =================================
-       10. HEIDI BEHAVIOR
-       ================================= */
-
-    function updateHeidi(now) {
-
-      moveCharacter(heidiState, frameDelta, now);
-
-    }
-
-
-    /* =================================
-       11. DISPLAY CHARACTERS
-       ================================= */
-
-    function renderCharacter(character) {
-
-      character.element.style.left =
-        character.x + "px";
-
-      character.element.style.top =
-        (character.y - character.jumpHeight) + "px";
-
-      character.element.style.transform =
-        character.direction < 0
-          ? "scaleX(-1)"
-          : "scaleX(1)";
-
-    }
-
-
-    /* =================================
-       12. CURSOR INTERACTION
-       ================================= */
-
-    scene.addEventListener("pointermove", event => {
-
-      const rect = scene.getBoundingClientRect();
-
-      cursorX = event.clientX - rect.left;
-      cursorY = event.clientY - rect.top;
+      setInterval(moveHeidi, 2200);
+      setInterval(moveGoat, 1800);
+      setInterval(jumpGoat, 5000);
 
     });
-
-    scene.addEventListener("pointerleave", () => {
-
-      cursorX = null;
-      cursorY = null;
-
-    });
-
-
-    /* =================================
-       13. ANIMATION LOOP
-       ================================= */
-
-    function animate(now) {
-
-      if (!lastTime) lastTime = now;
-
-      frameDelta = Math.min(
-        now - lastTime,
-        40
-      );
-
-      lastTime = now;
-
-      updateGoat(now);
-      updateHeidi(now);
-
-      renderCharacter(goatState);
-      renderCharacter(heidiState);
-
-      requestAnimationFrame(animate);
-
-    }
-
-
-    /* =================================
-       14. INITIALIZE
-       ================================= */
-
-    function initialize() {
-
-      sceneWidth = scene.clientWidth;
-      sceneHeight = scene.clientHeight;
-
-      const heidiBounds = boundaries(heidiState);
-      const goatBounds = boundaries(goatState);
-
-      heidiState.x = sceneWidth * 0.18;
-
-      heidiState.y = clamp(
-        sceneHeight * 0.68,
-        heidiBounds.minY,
-        heidiBounds.maxY
-      );
-
-      goatState.x = sceneWidth * 0.58;
-
-      goatState.y = clamp(
-        sceneHeight * 0.68,
-        goatBounds.minY,
-        goatBounds.maxY
-      );
-
-      const now = performance.now();
-
-      heidiState.pauseUntil = now + 1000;
-      goatState.pauseUntil = now + 1500;
-
-      renderCharacter(heidiState);
-      renderCharacter(goatState);
-
-      lastTime = 0;
-
-      requestAnimationFrame(animate);
-
-    }
-
-    window.addEventListener(
-      "load",
-      initialize,
-      { once: true }
-    );
-
-
-    /* =================================
-       15. RESPONSIVE RESIZING
-       ================================= */
-
-    window.addEventListener("resize", () => {
-
-      sceneWidth = scene.clientWidth;
-      sceneHeight = scene.clientHeight;
-
-      [heidiState, goatState].forEach(character => {
-
-        const bounds = boundaries(character);
-
-        character.x = clamp(
-          character.x,
-          bounds.minX,
-          bounds.maxX
-        );
-
-        character.y = clamp(
-          character.y,
-          bounds.minY,
-          bounds.maxY
-        );
-
-        character.targetX = clamp(
-          character.targetX,
-          bounds.minX,
-          bounds.maxX
-        );
-
-        character.targetY = clamp(
-          character.targetY,
-          bounds.minY,
-          bounds.maxY
-        );
-
-        renderCharacter(character);
-
-      });
-
-    });
-
   </script>
 
 </body>
